@@ -1,0 +1,26 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Forge dev environment
+run/
+runs/
+logs/
+eclipse/
+bin/
+
+# IDEs
+.idea/
+*.iml
+*.ipr
+*.iws
+.classpath
+.project
+.settings/
+.vscode/
+out/
+
+# portable JDK that build.bat may download
+.jdk17/
+.jdk17-tmp/
