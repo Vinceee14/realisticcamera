@@ -5,10 +5,6 @@ first-person camera to the **front of your player model's head** and renders you
 person finally matches what everyone else sees in third person. Look down and you see your own chest, arms and
 legs; crouch, crawl, swim, swing, reload or play an emote and the camera follows the animated head.
 
-> **Status: written but not compiled or tested.** The sandbox this was written in could not download
-> Minecraft Forge, so nothing here has been built or run. The code was written against verified sources of
-> Forge 1.20.1, TACZ, Epic Fight and Armourer's Workshop, but expect to fix a compile error or two and to tune
-> the offsets in game. Please read [Known limitations](#known-limitations) first.
 
 There is already a mod called *Real Camera* with a similar idea. This one is a separate project with its own mod
 id (`realisticcamera`) and its own implementation.
