@@ -9,23 +9,6 @@ legs; crouch, crawl, swim, swing, reload or play an emote and the camera follows
 There is already a mod called *Real Camera* with a similar idea. This one is a separate project with its own mod
 id (`realisticcamera`) and its own implementation.
 
-## Build
-
-Requirements: **JDK 17** and an internet connection. Gradle 8.1.1 (needed by ForgeGradle 6) cannot run on
-newer Java, so a default Java 21/25 fails with `Unsupported class file major version`. On Windows `build.bat`
-looks for an installed JDK 17 and offers to download a portable one into `.jdk17/` if none is found; your
-system Java is left alone. On Linux/macOS point `JAVA_HOME` at a JDK 17 before running `./gradlew build`.
-
-```
-./gradlew build          # Linux / macOS
-build.bat                # Windows: double-click, or run it from a terminal
-```
-
-The mod jar is written to `build/libs/realisticcamera-1.0.jar`. Drop it into your `mods` folder (client only -
-do not install it on a server). To launch a dev client: `./gradlew runClient`.
-
-If you use an IDE, import the project as a Gradle project and run `./gradlew genIntellijRuns` or
-`./gradlew genEclipseRuns`.
 
 ## Controls and config
 
@@ -109,12 +92,6 @@ mod's internals change - the integration just switches itself off).
 * Epic Fight battle-mode attack animations and TACZ reload animations move the head a lot; if that is
   uncomfortable keep `headRotationInfluence` at `0` (default) or use the suspend options.
 * With `showHead` on the camera sits inside the head model; that is only useful for custom head models.
-
-## Testing with the supported mods
-
-None of the supported mods are build dependencies. To try them in the dev client, add them to `build.gradle`
-(for example `runtimeOnly fg.deobf(...)` from CurseForge Maven / Modrinth Maven) or drop their jars into
-`run/mods` before `./gradlew runClient`.
 
 ## Project layout
 
