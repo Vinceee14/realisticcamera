@@ -1,6 +1,7 @@
 package com.realisticcamera.client;
 
 import com.realisticcamera.RealisticCamera;
+import com.realisticcamera.client.compat.Compat;
 import com.realisticcamera.client.gui.RCConfigScreen;
 import com.realisticcamera.config.RCConfig;
 import net.minecraft.client.Minecraft;
@@ -28,11 +29,17 @@ public final class ClientEvents {
      */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onRenderLivingPre(RenderLivingEvent.Pre<?, ?> event) {
+        CameraState.reportingThirdPerson = false; // in case our own render was cancelled and never reached Post
         if (!CameraState.worldPass || event.getEntity() != Minecraft.getInstance().player) {
             return;
         }
-        CameraState.beginPlayerRender(event.getPoseStack());
-        CameraState.hideParts(event.getRenderer().getModel());
+        if (Compat.isShadowPass()) {
+            CameraState.restoreParts(); // your shadow shows the whole body, head included
+        } else {
+            CameraState.beginPlayerRender(event.getPoseStack());
+            CameraState.hideParts(event.getRenderer().getModel());
+        }
+        CameraState.reportingThirdPerson = RCConfig.REPORT_THIRD_PERSON.get();
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -49,6 +56,7 @@ public final class ClientEvents {
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onRenderHand(RenderHandEvent event) {
+        CameraState.reportingThirdPerson = false;
         if (CameraState.active && !CameraState.drawsVanillaHand(event.getHand())) {
             event.setCanceled(true);
         }

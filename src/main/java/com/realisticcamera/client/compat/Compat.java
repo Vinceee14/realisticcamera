@@ -26,6 +26,11 @@ public final class Compat {
         return isLoaded("tacz") && TaczCompat.isHoldingGun(player);
     }
 
+    /** True while a shader pack is drawing the shadow map (your body must be complete there). */
+    public static boolean isShadowPass() {
+        return ShaderCompat.isShadowPass();
+    }
+
     /** True if some other mod wants to draw the first-person view itself right now. */
     public static boolean shouldSuspend(LocalPlayer player, float partialTick) {
         if (isLoaded("tacz") && TaczCompat.shouldSuspend(player, partialTick)) {

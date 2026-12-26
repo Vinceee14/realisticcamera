@@ -18,6 +18,7 @@ public final class RCConfig {
     public static final ForgeConfigSpec.BooleanValue ENABLED;
     public static final ForgeConfigSpec.BooleanValue DISABLE_VIEW_BOB;
     public static final ForgeConfigSpec.BooleanValue COLLISION;
+    public static final ForgeConfigSpec.BooleanValue AIM_FROM_CAMERA;
 
     // body parts that are drawn in your own view (the matching overlay layer and armour follow the part)
     public static final ForgeConfigSpec.BooleanValue SHOW_HEAD;
@@ -40,6 +41,7 @@ public final class RCConfig {
     public static final ForgeConfigSpec.BooleanValue TACZ_SUSPEND_AIMING;
     public static final ForgeConfigSpec.BooleanValue TACZ_SUSPEND_HOLDING;
     public static final ForgeConfigSpec.BooleanValue EPICFIGHT_SUSPEND_BATTLE;
+    public static final ForgeConfigSpec.BooleanValue REPORT_THIRD_PERSON;
 
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> VANILLA_HELD_ITEMS;
     public static final ForgeConfigSpec.EnumValue<HeldArmMode> HELD_ARM_MODE;
@@ -60,6 +62,10 @@ public final class RCConfig {
         COLLISION = b
                 .comment("Stop the camera from poking through blocks when your head leans out of your hit box (crawling, swimming, elytra...).")
                 .define("cameraCollision", true);
+        AIM_FROM_CAMERA = b
+                .comment("Pick blocks and entities from the camera position, so the crosshair selects exactly what it covers.",
+                        "Off = from the vanilla eye position. Reach is the same either way. Arrows and bullets always start at the vanilla eyes.")
+                .define("aimFromCamera", true);
         b.pop();
 
         b.comment("Which parts of your own body are drawn in your own view.",
@@ -121,6 +127,11 @@ public final class RCConfig {
         EPICFIGHT_SUSPEND_BATTLE = b
                 .comment("Epic Fight: fall back to vanilla first person while in Epic Fight battle mode.")
                 .define("epicFightSuspendInBattleMode", false);
+        REPORT_THIRD_PERSON = b
+                .comment("Tell other mods the camera is in third person while your own body is being drawn.",
+                        "Try this if an animation mod works in third person but not with this mod.",
+                        "Touch'n Motion and the other EMF Compat mods do not need it: they are handled automatically.")
+                .define("reportThirdPersonToMods", false);
         b.pop();
 
         b.comment("Items held the vanilla way").push("heldItems");

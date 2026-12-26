@@ -33,7 +33,7 @@ public abstract class CameraMixin {
      */
     @Inject(method = "isDetached", at = @At("HEAD"), cancellable = true)
     private void realisticcamera$detached(CallbackInfoReturnable<Boolean> cir) {
-        if (CameraState.active) {
+        if (CameraState.active && !CameraState.shaderHandCheck) {
             cir.setReturnValue(true);
         }
     }
