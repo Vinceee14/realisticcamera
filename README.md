@@ -58,7 +58,7 @@ The mod is client-side only. You don't need it on the server, and other players 
 | Punchy! Moves | Not tested on 1.20.1 | It works on the NeoForge 1.21.1 version. |
 | Epic Fight | Not tested | In battle mode, TACZ first-person guns and the Held list are turned off. |
 | PlayerAnimator, Player Animation Library, Not Enough Animations, Mo' Bends | Not tested | The camera follows their animations. |
-| Entity Model Features, Entity Texture Features | Not tested | The camera follows custom player models. |
+| Entity Model Features, Entity Texture Features | **Tested** | The camera follows custom player models. |
 | Armourer's Workshop | Not tested | Its hats are not hidden. If one blocks your view, raise `headgearForwardOffset`. |
 | Punchy! (first-person animations) | Not tested | Its hand animations only show for items on the Held list. |
 
