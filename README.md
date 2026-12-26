@@ -59,7 +59,7 @@ The mod is client-side only. You don't need it on the server, and other players 
 | Sable | Not tested | Made to work both standing on a ship and riding one. |
 | Epic Fight | Not tested | In battle mode, TACZ first-person guns and the Held list are turned off. The camera follows rolls and lunges, but not small head movements. |
 | PlayerAnimator, Player Animation Library, Not Enough Animations, Mo' Bends | Not tested | The camera follows their animations. |
-| Entity Model Features, Entity Texture Features | Not tested | The camera follows custom player models. |
+| Entity Model Features, Entity Texture Features | **Tested** | The camera follows custom player models. |
 | Armourer's Workshop | Not tested | Its hats are not hidden. If one blocks your view, raise `headgearForwardOffset`. |
 | Punchy! (first-person animations) | Not tested | Its hand animations only show for items on the Held list. |
 
