@@ -74,3 +74,8 @@ idea {
         downloadJavadoc = true
     }
 }
+
+tasks.named('jar', Jar).configure {
+    // e.g. realisticcamera-1.1-neoforge-1.21.1.jar
+    archiveFileName = "${mod_id}-${mod_version}-neoforge-${minecraft_version}.jar"
+}

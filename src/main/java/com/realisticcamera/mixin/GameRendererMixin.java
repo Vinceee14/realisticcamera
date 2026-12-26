@@ -18,4 +18,15 @@ public abstract class GameRendererMixin {
             ci.cancel();
         }
     }
+
+    /** Block / entity targeting: start at the camera, so the crosshair selects what it covers. */
+    @Inject(method = "pick(F)V", at = @At("HEAD"), require = 0)
+    private void realisticcamera$beginAim(float partialTick, CallbackInfo ci) {
+        CameraState.beginAim();
+    }
+
+    @Inject(method = "pick(F)V", at = @At("RETURN"), require = 0)
+    private void realisticcamera$endAim(float partialTick, CallbackInfo ci) {
+        CameraState.endAim(partialTick);
+    }
 }

@@ -65,7 +65,7 @@ echo.
 call gradlew.bat build %*
 if errorlevel 1 goto :fail
 echo.
-echo Build finished. The mod jar is in build\libs\  (use realisticcamera-1.0.jar, not a -sources one).
+echo Build finished. The mod jar is in build\libs\  (use realisticcamera-1.1-neoforge-1.21.1.jar, not a -sources one).
 start "" "%~dp0build\libs"
 pause
 exit /b 0

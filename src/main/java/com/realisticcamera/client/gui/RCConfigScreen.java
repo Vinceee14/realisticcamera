@@ -125,12 +125,14 @@ public final class RCConfigScreen extends Screen {
                 toggle(0, 1, INNER_W, "tacz_aim", RCConfig.TACZ_SUSPEND_AIMING);
                 toggle(0, 2, INNER_W, "tacz_hold", RCConfig.TACZ_SUSPEND_HOLDING);
                 toggle(0, 3, INNER_W, "ef_battle", RCConfig.EPICFIGHT_SUSPEND_BATTLE);
+                toggle(0, 4, INNER_W, "report_third", RCConfig.REPORT_THIRD_PERSON);
             }
             case GENERAL -> {
                 toggle(0, 0, INNER_W, "enabled", RCConfig.ENABLED);
                 toggle(0, 1, INNER_W, "view_bob", RCConfig.DISABLE_VIEW_BOB);
                 toggle(0, 2, INNER_W, "collision", RCConfig.COLLISION);
                 toggle(0, 3, INNER_W, "log", RCConfig.LOG_PROBLEMS);
+                toggle(0, 4, INNER_W, "aim", RCConfig.AIM_FROM_CAMERA);
             }
         }
 
@@ -329,8 +331,9 @@ public final class RCConfigScreen extends Screen {
                     RCConfig.ROTATION_INFLUENCE);
             case HELD -> List.of(RCConfig.VANILLA_HELD_ITEMS, RCConfig.HELD_ARM_MODE);
             case MODS -> List.of(RCConfig.TACZ_FIRST_PERSON_GUN, RCConfig.TACZ_SUSPEND_AIMING,
-                    RCConfig.TACZ_SUSPEND_HOLDING, RCConfig.EPICFIGHT_SUSPEND_BATTLE);
-            case GENERAL -> List.of(RCConfig.ENABLED, RCConfig.DISABLE_VIEW_BOB, RCConfig.COLLISION, RCConfig.LOG_PROBLEMS);
+                    RCConfig.TACZ_SUSPEND_HOLDING, RCConfig.EPICFIGHT_SUSPEND_BATTLE,
+                    RCConfig.REPORT_THIRD_PERSON);
+            case GENERAL -> List.of(RCConfig.AIM_FROM_CAMERA, RCConfig.ENABLED, RCConfig.DISABLE_VIEW_BOB, RCConfig.COLLISION, RCConfig.LOG_PROBLEMS);
         };
     }
 
@@ -362,7 +365,7 @@ public final class RCConfigScreen extends Screen {
         switch (page) {
             case MODS -> g.drawString(font, Component.translatable("gui.realisticcamera.detected",
                             detected("TACZ", Compat.isLoaded("tacz")), detected("Epic Fight", Compat.isLoaded("epicfight"))),
-                    x0, CONTENT_Y + 4 * ROW + 2, 0xA0A0A0, false);
+                    x0, CONTENT_Y + 5 * ROW, 0xA0A0A0, false);
             case CAMERA -> g.drawString(font, Component.translatable("gui.realisticcamera.camera_hint"),
                     x0, CONTENT_Y + 5 * ROW, 0xA0A0A0, false);
             case HELD -> renderHeld(g, x0);

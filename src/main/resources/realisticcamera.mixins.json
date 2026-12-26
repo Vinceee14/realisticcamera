@@ -8,7 +8,11 @@
     "GameRendererMixin",
     "HumanoidArmorLayerMixin",
     "CustomHeadLayerMixin",
-    "ItemInHandLayerMixin"
+    "ItemInHandLayerMixin",
+    "OptionsMixin",
+    "EntityMixin",
+    "IrisHandRendererMixin",
+    "EmfCompatCoreMixin"
   ],
   "injectors": {
     "defaultRequire": 1

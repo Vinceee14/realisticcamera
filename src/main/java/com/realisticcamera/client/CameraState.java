@@ -13,6 +13,8 @@ import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -21,6 +23,7 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -69,6 +72,15 @@ public final class CameraState {
     public static boolean active;
     /** The entity pass of a frame that the realistic camera drives (Camera#setup .. RenderLevelStage AFTER_LEVEL). */
     public static boolean worldPass;
+    /** Iris / Oculus is deciding whether to draw the first-person hand: report the real camera state meanwhile. */
+    public static boolean shaderHandCheck;
+    /** Your own body is being drawn and the "report third person" setting is on (see OptionsMixin). */
+    public static boolean reportingThirdPerson;
+
+    // ---- aiming from the camera instead of the vanilla eye position ----
+    private static boolean aiming;
+    /** Camera position minus vanilla eye position on the last frame, or null to leave aiming alone. */
+    private static Vec3 aimOffset;
 
     private static long frame;
     private static int framesActive;
@@ -121,6 +133,10 @@ public final class CameraState {
      */
     public static Vec3 onCameraSetup(Camera camera, Entity entity, boolean detached, float partialTick, float eyeHeight) {
         frame++;
+        shaderHandCheck = false;
+        aiming = false;
+        aimOffset = null;
+        reportingThirdPerson = false;
         Minecraft mc = Minecraft.getInstance();
 
         boolean wanted = !detached && shouldBeActive(mc, entity, partialTick);
@@ -147,7 +163,48 @@ public final class CameraState {
         if (!wanted || !hasFreshCapture()) {
             return null;
         }
-        return computePosition(camera, entity, partialTick, eyeHeight);
+        Vec3 position = computePosition(camera, entity, partialTick, eyeHeight);
+        // On a rotated Sable ship the aim is left to Sable.
+        if (Math.abs(frameRot.w) > 0.9999F && RCConfig.AIM_FROM_CAMERA.get()) {
+            aimOffset = position.subtract(entity.getEyePosition(partialTick));
+        }
+        return position;
+    }
+
+    // =====================================================================================
+    // Aiming (called from GameRendererMixin + EntityMixin)
+    // =====================================================================================
+
+    public static void beginAim() {
+        aiming = active && aimOffset != null;
+    }
+
+    public static boolean isAiming(Entity entity) {
+        return aiming && entity == Minecraft.getInstance().player;
+    }
+
+    public static Vec3 aimOffset() {
+        return aimOffset;
+    }
+
+    /** Reach is still measured from your real eyes, as the server does, so moving the camera never extends it. */
+    public static void endAim(float partialTick) {
+        if (!aiming) {
+            return;
+        }
+        aiming = false;
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        HitResult hit = mc.hitResult;
+        if (player == null || hit == null || hit.getType() == HitResult.Type.MISS) {
+            return;
+        }
+        double reach = hit.getType() == HitResult.Type.ENTITY ? player.entityInteractionRange() : player.blockInteractionRange();
+        Vec3 at = hit.getLocation();
+        if (at.distanceToSqr(player.getEyePosition(partialTick)) > reach * reach) {
+            mc.hitResult = BlockHitResult.miss(at, Direction.UP, BlockPos.containing(at));
+            mc.crosshairPickEntity = null;
+        }
     }
 
     // =====================================================================================
@@ -213,12 +270,12 @@ public final class CameraState {
 
     /** ItemInHandLayer#render: a first-person TACZ gun also removes the third-person offhand drawing of TACZ. */
     public static boolean hideAllThirdPersonItems(LivingEntity entity) {
-        return worldPass && fpGun && entity == Minecraft.getInstance().player;
+        return worldPass && fpGun && entity == Minecraft.getInstance().player && !Compat.isShadowPass();
     }
 
     /** ItemInHandLayer#renderArmWithItem: the item in this arm's hand is drawn in first person instead. */
     public static boolean hideThirdPersonItem(LivingEntity entity, HumanoidArm arm) {
-        if (!worldPass || entity != Minecraft.getInstance().player) {
+        if (!worldPass || entity != Minecraft.getInstance().player || Compat.isShadowPass()) {
             return false;
         }
         if (fpGun) {
@@ -439,6 +496,7 @@ public final class CameraState {
     }
 
     public static void restoreParts() {
+        reportingThirdPerson = false;
         if (hiddenParts != null) {
             for (int i = 0; i < hiddenParts.length; i++) {
                 hiddenParts[i].visible = savedVisible[i];
@@ -504,6 +562,7 @@ public final class CameraState {
         return worldPass
                 && !RCConfig.SHOW_HEADGEAR.get()
                 && entity == Minecraft.getInstance().player
+                && !Compat.isShadowPass()
                 && !Compat.epicFightDrawsLocalPlayer();
     }
 
