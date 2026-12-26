@@ -7,7 +7,7 @@ legs; crouch, crawl, swim, swing, reload or play an emote and the camera follows
 
 Supported: Minecraft **1.21.1** with NeoForge 21.1.x. The Forge 1.20.1 version is a separate build.
 
-> **Status: tested in game.** The author has built and run it on both Minecraft 1.20.1 (Forge) and 1.21.1
+> **Status: tested in game.** built and run it on both Minecraft 1.20.1 (Forge) and 1.21.1
 > (NeoForge), and the camera and full-body view work. Only a few mod combinations have actually been run together,
 > though: the [compatibility](#compatibility) table says which. The rest comes from reading the other mods' code or
 > from how they work, so expect to tune the offsets, and please report anything odd. Read
