@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class EmfCompatCoreMixin {
     @Inject(method = "isLocalPlayerInFirstPerson", at = @At("HEAD"), cancellable = true, require = 0, remap = false)
     private static void realisticcamera$bodyIsVisible(CallbackInfoReturnable<Boolean> cir) {
-        if (CameraState.active) {
+        if (CameraState.isBodyDrawn()) {
             cir.setReturnValue(false);
         }
     }

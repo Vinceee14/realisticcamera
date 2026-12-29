@@ -42,6 +42,8 @@ public final class RCConfig {
     public static final ForgeConfigSpec.BooleanValue TACZ_SUSPEND_HOLDING;
     public static final ForgeConfigSpec.BooleanValue EPICFIGHT_SUSPEND_BATTLE;
     public static final ForgeConfigSpec.BooleanValue REPORT_THIRD_PERSON;
+    public static final ForgeConfigSpec.BooleanValue BODY_AT_STATIONS;
+    public static final ForgeConfigSpec.BooleanValue FIRST_PERSON_AT_STATIONS;
 
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> VANILLA_HELD_ITEMS;
     public static final ForgeConfigSpec.EnumValue<HeldArmMode> HELD_ARM_MODE;
@@ -132,13 +134,21 @@ public final class RCConfig {
                         "Try this if an animation mod works in third person but not with this mod.",
                         "Touch'n Motion and the other EMF Compat mods do not need it: they are handled automatically.")
                 .define("reportThirdPersonToMods", false);
+        BODY_AT_STATIONS = b
+                .comment("Hands-On mods: show your body, with its arms at work, at a station.",
+                        "It turns see-through while the cursor points at something behind it.")
+                .define("showBodyAtStations", false);
+        FIRST_PERSON_AT_STATIONS = b
+                .comment("Hands-On mods: stay in first person at a station and look out of your own eyes, with your body shown,",
+                        "instead of using the station's camera.")
+                .define("firstPersonAtStations", false);
         b.pop();
 
         b.comment("Items held the vanilla way").push("heldItems");
         VANILLA_HELD_ITEMS = b
                 .comment("Items drawn by vanilla's FIRST-PERSON hand renderer (like normal first person) instead of in the hand of your body.",
-                        "The arm holding such an item is hidden. TACZ guns do not need to be listed: see 'taczFirstPersonGun'.",
-                        "Entries: 'minecraft:bow' (one item), 'somemod:*' (all items of a mod) or '#minecraft:swords' (an item tag).",
+                        "The arm holding such an item is hidden. TACZ guns only need an entry to change which arms are hidden for them: see 'taczFirstPersonGun'.",
+                        "Entries: 'minecraft:bow' (one item), 'somemod:*' (all items of a mod) '#minecraft:swords' (an item tag) or 'tacz:ak47' (one TACZ gun).",
                         "Add '|holding_arm', '|left_arm', '|right_arm', '|both_arms' or '|none' to choose which arms are hidden for that entry,",
                         "e.g. 'minecraft:bow|both_arms'. Without it, 'heldItemArms' applies.")
                 .<String>defineListAllowEmpty("vanillaHeldItems", List.of(), HeldItemRules::isValidEntry);
@@ -146,7 +156,7 @@ public final class RCConfig {
                 .comment("Default for which of your body arms are hidden while an item from 'vanillaHeldItems' is in your hand.",
                         "HOLDING_ARM = only the arm that holds it, LEFT_ARM / RIGHT_ARM = always that arm,",
                         "BOTH_ARMS = both arms, NONE = no arm is hidden. A single list entry can override this: 'minecraft:bow|both_arms'.",
-                        "TACZ guns always hide both arms (see 'taczFirstPersonGun').")
+                        "TACZ guns hide both arms unless their own entry in 'vanillaHeldItems' says otherwise.")
                 .defineEnum("heldItemArms", HeldArmMode.HOLDING_ARM, HeldArmMode.GLOBAL_CHOICES);
         b.pop();
 

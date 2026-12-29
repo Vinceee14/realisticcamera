@@ -6,12 +6,18 @@
   "refmap": "realisticcamera.refmap.json",
   "client": [
     "CameraMixin",
+    "StationCameraMixin",
     "GameRendererMixin",
     "HumanoidArmorLayerMixin",
     "CustomHeadLayerMixin",
     "ItemInHandLayerMixin",
+    "ItemInHandRendererMixin",
+    "TaczAnimationTickMixin",
+    "TaczDrawMixin",
+    "TaczMuzzleMixin",
     "OptionsMixin",
     "EntityMixin",
+    "LivingEntityRendererMixin",
     "IrisHandRendererMixin",
     "EmfCompatCoreMixin"
   ],

@@ -9,6 +9,7 @@ version="${mod_version}"
 displayName="${mod_name}"
 description='''${mod_description}'''
 authors="${mod_authors}"
+logoFile="realisticcamera_logo.png"
 # Lets this mod be installed on a client without it being present on the server (and vice versa).
 displayTest="IGNORE_ALL_VERSION"
 
