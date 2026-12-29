@@ -17,7 +17,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * The items in your hands are drawn here in third person. When an item is shown by vanilla's first-person hand
  * instead (TACZ guns, items on the vanilla-held list), the body must not draw it a second time.
  */
-@Mixin(ItemInHandLayer.class)
+// The lowest priority runs first at HEAD. TaCZ First to Third (900) draws its own gun there and then cancels the rest, so at the
+// default 1000 this never got its turn and the gun was in the body's hand as well as in first person.
+@Mixin(value = ItemInHandLayer.class, priority = 500)
 public abstract class ItemInHandLayerMixin {
     /** TACZ first-person gun: nothing at all is held in the body's hands (this also skips TACZ's own offhand gun drawing). */
     @Inject(method = "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/entity/LivingEntity;FFFFFF)V",

@@ -9,7 +9,7 @@ There is also a version for Forge 1.20.1.
 ## Installation
 
 1. Install NeoForge 21.1.x for Minecraft 1.21.1.
-2. Put `realisticcamera-1.1-neoforge-1.21.1.jar` in your `mods` folder.
+2. Put `realisticcamera-1.2-neoforge-1.21.1.jar` in your `mods` folder.
 
 The mod is client-side only. You don't need it on the server, and other players don't need it either.
 
@@ -36,13 +36,15 @@ The mod is client-side only. You don't need it on the server, and other players 
 | `forwardOffset` | `4.5` | Camera distance in front of the neck pivot (face is at 4.0) |
 | `headgearForwardOffset` | `1.5` | Extra forward push while something is worn on the head |
 | `headRotationInfluence` | `0.0` | Experimental: let animations rotate the camera (0 = pure mouse look) |
-| `taczFirstPersonGun` | `true` | TACZ: while a gun is held, use TACZ's own first-person gun model; both body arms and the third-person gun are hidden automatically |
+| `taczFirstPersonGun` | `true` | TACZ: while a gun is held, use TACZ's own first-person gun model; both body arms and the third-person gun are hidden automatically. To hide other arms for a gun, add it on the Held tab |
 | `taczSuspendWhileAiming` | `false` | TACZ: also switch to complete vanilla first person (no body) while aiming |
 | `heldItemArms` | `HOLDING_ARM` | Default for which body arms are hidden while a listed item is held: `HOLDING_ARM` (the arm holding it), `LEFT_ARM`, `RIGHT_ARM`, `BOTH_ARMS` or `NONE` |
-| `vanillaHeldItems` | `[]` | Items drawn by vanilla's first-person hand instead of in your body's hand. Entries: `minecraft:bow`, `somemod:*` (a whole mod) or `#minecraft:swords` (a tag). Add `\|holding_arm`, `\|left_arm`, `\|right_arm`, `\|both_arms` or `\|none` to set the hidden arms **for that entry only**, e.g. `minecraft:bow\|both_arms`; without it `heldItemArms` applies. If several entries match, exact item beats mod wildcard beats tag |
+| `vanillaHeldItems` | `[]` | Items drawn by vanilla's first-person hand instead of in your body's hand. Entries: `minecraft:bow`, `somemod:*` (a whole mod), `#minecraft:swords` (a tag) or `tacz:ak47` (one TACZ gun). Add `\|holding_arm`, `\|left_arm`, `\|right_arm`, `\|both_arms` or `\|none` to set the hidden arms **for that entry only**, e.g. `minecraft:bow\|both_arms`; without it `heldItemArms` applies. If several entries match, exact item beats mod wildcard beats tag |
 | `taczSuspendWhileHoldingGun` | `false` | TACZ: use vanilla first person whenever a gun is held |
 | `epicFightSuspendInBattleMode` | `false` | Epic Fight: use vanilla first person in battle mode |
 | `aimFromCamera` | `true` | Pick blocks and entities from the camera position, so the crosshair selects what it covers. Reach is unchanged |
+| `showBodyAtStations` | `false` | Hands-On mods: show your body at stations, with your arms doing the work. It turns see-through when the cursor points at something behind it |
+| `firstPersonAtStations` | `false` | Hands-On mods: stay in first person at stations and look out of your own eyes, with your body shown, instead of using the station's camera |
 | `reportThirdPersonToMods` | `false` | Tell other mods the camera is in third person while your own body is drawn. Try it if an animation mod only works in third person |
 | `logProblems` | `true` | Log a line if the head pose can't be captured (camera falls back to vanilla) |
 
@@ -53,12 +55,16 @@ The mod is client-side only. You don't need it on the server, and other players 
 | Mod | Status | Notes |
 | --- | --- | --- |
 | TACZ | **Tested** | Guns use TACZ's own first-person model and animations. The rest of your body stays visible. |
+| TaCZ First to Third | **Tested** | With `taczFirstPersonGun` on you see TACZ's first-person gun. With it off, your body holds the gun and plays this mod's animations. |
 | Iris (shaders) | **Tested** | Guns and Held items show, and your shadow has your whole body. |
 | Touch'n Motion | **Tested** | Its animations show on your body in first person. |
+| Cinematic Interactions, Cinematic Belongings | **Tested** | Your body is hidden while one of their scenes or the bag is open, so only their own hands show. |
+| Hands-On Delight and the other Hands-On mods | **Tested** | Your body is hidden while you work at a station. Turn on `showBodyAtStations` to see it, with your arms doing the work, or `firstPersonAtStations` to stay in first person. |
 | Punchy! Moves | **Tested** | Its animations show in first person. |
-| Sable | Not tested | Made to work both standing on a ship and riding one. |
-| Epic Fight | Not tested | In battle mode, TACZ first-person guns and the Held list are turned off. The camera follows rolls and lunges, but not small head movements. |
-| PlayerAnimator, Player Animation Library, Not Enough Animations, Mo' Bends | Not tested | The camera follows their animations. |
+| Sable | **Tested** | Made to work both standing on a ship and riding one. |
+| Epic Fight | **Tested** | In battle mode, TACZ first-person guns and the Held list are turned off. The camera follows rolls and lunges, but not small head movements. |
+| PlayerAnimator | **Tested** | The camera follows its animations. |
+| Player Animation Library, Not Enough Animations, Mo' Bends | Not tested | The camera follows their animations. |
 | Entity Model Features, Entity Texture Features | **Tested** | The camera follows custom player models. |
 | Armourer's Workshop | Not tested | Its hats are not hidden. If one blocks your view, raise `headgearForwardOffset`. |
 | Punchy! (first-person animations) | Not tested | Its hand animations only show for items on the Held list. |

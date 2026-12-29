@@ -21,14 +21,18 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+
+import java.util.List;
 
 /**
  * All of Realistic Camera's per-frame state and maths. Client thread only.
@@ -64,6 +68,10 @@ import org.joml.Vector3f;
 public final class CameraState {
     /** A capture older than this many world frames is treated as missing. */
     private static final int STALE_FRAMES = 3;
+    /** Farther than any reach: such a hit is not in world coordinates (Sable keeps its objects' blocks far away). */
+    private static final double OTHER_SPACE = 256.0D;
+    /** Half the size of the box the camera moves as. Covers the near plane up to a very wide field of view. */
+    private static final double CLEARANCE = 0.15D;
     /** Give up (and retry later) if no head pose has arrived after this many active frames. */
     private static final int GIVE_UP_FRAMES = 40;
     private static final long RETRY_AFTER_MS = 5000L;
@@ -83,7 +91,10 @@ public final class CameraState {
     private static Vec3 aimOffset;
 
     private static long frame;
-    private static int framesActive;
+    /** Active frames in a row without a fresh head pose. */
+    private static int framesMissing;
+    /** Blocks keep the camera far from the face, so it is inside the body: chest and arms are not drawn. */
+    private static boolean pushedBack;
     private static long retryAtMs;
     private static boolean loggedGiveUp;
 
@@ -106,6 +117,10 @@ public final class CameraState {
     // ---- items held "the vanilla way" (valid for the whole frame, set in onCameraSetup) ----
     /** A TACZ gun is in the main hand and its own first-person model is used: both arms + all body-held items hidden. */
     private static boolean fpGun;
+    /** A TACZ gun is in the main hand and stays in your body's hands (its first-person model is turned off). */
+    private static boolean bodyGun;
+    /** The Held list's arms setting for that gun; both arms are hidden without one. */
+    private static HeldArmMode gunArms = HeldArmMode.BOTH_ARMS;
     /** The main-hand / off-hand item is on the vanilla-held list: drawn by vanilla's first-person hand, its arm hidden. */
     private static HeldArmMode heldMain;
     private static HeldArmMode heldOff;
@@ -141,10 +156,10 @@ public final class CameraState {
 
         boolean wanted = !detached && shouldBeActive(mc, entity, partialTick);
         if (wanted) {
-            framesActive++;
-            if (framesActive > GIVE_UP_FRAMES && !hasFreshCapture()) {
+            framesMissing = hasFreshCapture() ? 0 : framesMissing + 1;
+            if (framesMissing > GIVE_UP_FRAMES) {
                 retryAtMs = System.currentTimeMillis() + RETRY_AFTER_MS;
-                framesActive = 0;
+                framesMissing = 0;
                 wanted = false;
                 if (RCConfig.LOG_PROBLEMS.get() && !loggedGiveUp) {
                     loggedGiveUp = true;
@@ -154,13 +169,17 @@ public final class CameraState {
                 }
             }
         } else {
-            framesActive = 0;
+            framesMissing = 0;
         }
 
         active = wanted;
-        worldPass = wanted;
+        boolean stationBody = !wanted && !detached && canShowBody(mc, entity) && Compat.showBodyAtStation();
+        StationBody.setShown(stationBody);
+        StationEyes.begin(stationBody && Compat.firstPersonAtStation(), camera);
+        worldPass = wanted || stationBody;
         updateHeldModes(wanted ? mc.player : null);
-        if (!wanted || !hasFreshCapture()) {
+        // A few frames without a new pose are bridged with the last one instead of jumping to the vanilla eyes.
+        if (!wanted || !haveCapture || frame - captureFrame > GIVE_UP_FRAMES) {
             return null;
         }
         Vec3 position = computePosition(camera, entity, partialTick, eyeHeight);
@@ -201,7 +220,9 @@ public final class CameraState {
         }
         double reach = hit.getType() == HitResult.Type.ENTITY ? player.entityInteractionRange() : player.blockInteractionRange();
         Vec3 at = hit.getLocation();
-        if (at.distanceToSqr(player.getEyePosition(partialTick)) > reach * reach) {
+        double distance = at.distanceTo(player.getEyePosition(partialTick));
+        // A hit on a Sable object is given in the object's own coordinates; Sable has already checked its reach.
+        if (distance > reach && distance < OTHER_SPACE) {
             mc.hitResult = BlockHitResult.miss(at, Direction.UP, BlockPos.containing(at));
             mc.crosshairPickEntity = null;
         }
@@ -213,15 +234,41 @@ public final class CameraState {
 
     private static void updateHeldModes(LocalPlayer player) {
         fpGun = false;
+        bodyGun = false;
         heldMain = null;
         heldOff = null;
         if (player == null || Compat.epicFightDrawsLocalPlayer()) {
             return; // Epic Fight battle mode draws hands and items through its own renderer
         }
-        fpGun = RCConfig.TACZ_FIRST_PERSON_GUN.get() && Compat.isHoldingTaczGun(player);
+        if (Compat.isHoldingTaczGun(player)) {
+            ItemStack gun = player.getMainHandItem();
+            HeldArmMode listed = HeldItemRules.matchGun(gun, Compat.taczGunId(gun));
+            fpGun = listed != null || RCConfig.TACZ_FIRST_PERSON_GUN.get();
+            bodyGun = !fpGun;
+            // Default means both here: TACZ draws two hands of its own.
+            gunArms = listed == null || listed == HeldArmMode.DEFAULT ? HeldArmMode.BOTH_ARMS : listed;
+        }
         if (!fpGun) {
             heldMain = HeldItemRules.match(player.getMainHandItem());
             heldOff = HeldItemRules.match(player.getOffhandItem());
+        }
+    }
+
+    /** A gun in your body's hands has to be treated like in third person, by TACZ and by mods that build on its animations. */
+    public static boolean isBodyGun() {
+        return active && bodyGun;
+    }
+
+    /** TACZ is about to do something for the held gun that depends on the camera. */
+    public static void beginBodyGun() {
+        if (isBodyGun()) {
+            reportingThirdPerson = true;
+        }
+    }
+
+    public static void endBodyGun() {
+        if (isBodyGun()) {
+            reportingThirdPerson = false;
         }
     }
 
@@ -232,12 +279,12 @@ public final class CameraState {
 
     /** Body arms whose hand is shown by the first-person renderer instead. */
     private static int heldArmMask() {
-        if (fpGun) {
-            return P_LARM | P_RARM;
-        }
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) {
             return 0;
+        }
+        if (fpGun) {
+            return armMask(gunArms, player.getMainArm());
         }
         int mask = 0;
         if (heldMain != null) mask |= armMask(heldMain, player.getMainArm());
@@ -284,7 +331,18 @@ public final class CameraState {
         return (arm == ((LocalPlayer) entity).getMainArm() ? heldMain : heldOff) != null;
     }
 
+    /** Your body has to be drawn although this is first person. */
+    public static boolean isBodyDrawn() {
+        return active || StationBody.shown;
+    }
+
     private static boolean shouldBeActive(Minecraft mc, Entity entity, float partialTick) {
+        return canShowBody(mc, entity)
+                && System.currentTimeMillis() >= retryAtMs
+                && !Compat.shouldSuspend(mc.player, partialTick);
+    }
+
+    private static boolean canShowBody(Minecraft mc, Entity entity) {
         if (!RCConfig.ENABLED.get()) {
             return false;
         }
@@ -295,10 +353,19 @@ public final class CameraState {
         if (player.isSpectator() || player.isSleeping() || !player.isAlive() || player.isScoping()) {
             return false;
         }
-        if (System.currentTimeMillis() < retryAtMs) {
-            return false;
+        return true;
+    }
+
+    /** The neck of the animated model from where the model is drawn, in world axes; null if it is not known. */
+    static Vector3f neckFromModel() {
+        if (!haveCapture || frame - captureFrame > GIVE_UP_FRAMES) {
+            return null;
         }
-        return !Compat.shouldSuspend(player, partialTick);
+        return frameRot.transform(new Vector3f(neck));
+    }
+
+    static float modelScale() {
+        return modelScale;
     }
 
     private static boolean hasFreshCapture() {
@@ -342,23 +409,53 @@ public final class CameraState {
                 eye.z + toNeck.z + look.z * forward + upAxis.z * up - left.z * side);
 
         if (RCConfig.COLLISION.get()) {
-            target = clipToWorld(eye, target, entity);
+            Vec3 free = collide(eye, target, entity);
+            // Crawling at a wall, for example: the face is inside it, and the camera ends up inside your chest instead.
+            pushedBack = free.distanceTo(target) > (pushedBack ? 0.18D : 0.24D);
+            target = free;
+        } else {
+            pushedBack = false;
         }
         return target;
     }
 
-    /** Pulls {@code to} back along the segment if it would end up inside a block. */
-    private static Vec3 clipToWorld(Vec3 from, Vec3 to, Entity entity) {
-        Level level = entity.level();
-        HitResult hit = level.clip(new ClipContext(from, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, entity));
-        if (hit.getType() == HitResult.Type.MISS) {
-            return to;
-        }
+    /**
+     * Moves from the eyes to {@code to} like a small box instead of a point: it slides along walls, floors and ceilings
+     * and always keeps enough distance that the view does not cut into the block (the near plane has a size).
+     */
+    private static Vec3 collide(Vec3 from, Vec3 to, Entity entity) {
+        AABB box = new AABB(from, from).inflate(CLEARANCE);
+        Vec3 moved = Entity.collideBoundingBox(entity, to.subtract(from), box, entity.level(), List.of());
+        return clipToObjects(from, from.add(moved), entity);
+    }
+
+    /**
+     * Sable objects (ships, ragdolls) are not among the level's own blocks, so they are found with a ray. Their hits come in
+     * their own far-away coordinates; the distance says nothing, so the way is halved until the free part is known.
+     */
+    private static Vec3 clipToObjects(Vec3 from, Vec3 to, Entity entity) {
         double full = from.distanceTo(to);
         if (full < 1.0E-4D) {
             return to;
         }
-        double allowed = Math.max(0.0D, from.distanceTo(hit.getLocation()) - 0.08D);
+        Level level = entity.level();
+        HitResult hit = level.clip(new ClipContext(from, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, entity));
+        if (hit.getType() == HitResult.Type.MISS || from.distanceTo(hit.getLocation()) <= full + 0.01D) {
+            return to; // nothing, or an ordinary block that the box has dealt with
+        }
+        double free = 0.0D;
+        double blocked = 1.0D;
+        for (int i = 0; i < 6; i++) {
+            double middle = (free + blocked) * 0.5D;
+            Vec3 end = from.add(to.subtract(from).scale(middle));
+            if (level.clip(new ClipContext(from, end, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, entity)).getType()
+                    == HitResult.Type.MISS) {
+                free = middle;
+            } else {
+                blocked = middle;
+            }
+        }
+        double allowed = Math.max(0.0D, free * full - CLEARANCE);
         return from.add(to.subtract(from).scale(allowed / full));
     }
 
@@ -396,6 +493,7 @@ public final class CameraState {
                 || !Float.isFinite(pendingRot.z) || !Float.isFinite(pendingRot.w)) {
             pendingRot.identity();
         }
+        StationEyes.recordModel(stack.last().pose(), pendingRot);
     }
 
     /**
@@ -427,6 +525,7 @@ public final class CameraState {
 
         float scale = local.getScale(new Vector3f()).x;
         neck.set(pivot);
+        StationBody.setHead(headMatrix.transformPosition(new Vector3f(0.0F, -0.25F, 0.0F)));
         frameRot.set(pendingRot);
         modelScale = scale > 0.05F && scale < 20.0F ? scale : 0.9375F;
 
@@ -516,6 +615,11 @@ public final class CameraState {
         if (!RCConfig.SHOW_LEFT_LEG.get()) mask |= P_LLEG;
         if (!RCConfig.SHOW_RIGHT_LEG.get()) mask |= P_RLEG;
         mask |= heldArmMask();
+        if (pushedBack && active) mask |= P_HEAD | P_BODY | P_LARM | P_RARM; // the camera is inside them
+        if (StationBody.shown) {
+            // Seen from the station's own camera, so the head belongs there unless that camera is inside it.
+            mask = StationBody.hidesHead() ? mask | P_HEAD : mask & ~P_HEAD;
+        }
         return mask;
     }
 
@@ -560,7 +664,7 @@ public final class CameraState {
     /** Used by the armour-layer / custom-head-layer mixins. */
     public static boolean shouldHideHeadgear(LivingEntity entity) {
         return worldPass
-                && !RCConfig.SHOW_HEADGEAR.get()
+                && (StationBody.shown ? StationBody.hidesHead() : !RCConfig.SHOW_HEADGEAR.get())
                 && entity == Minecraft.getInstance().player
                 && !Compat.isShadowPass()
                 && !Compat.epicFightDrawsLocalPlayer();

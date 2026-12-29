@@ -13,6 +13,7 @@ import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
+import org.joml.Matrix4f;
 
 /** Game-bus (gameplay / render) events; registered with {@code NeoForge.EVENT_BUS.register(ClientEvents.class)}. */
 public final class ClientEvents {
@@ -25,6 +26,7 @@ public final class ClientEvents {
      */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onRenderLivingPre(RenderLivingEvent.Pre<?, ?> event) {
+        StationBody.endDraw();
         CameraState.reportingThirdPerson = false; // in case our own render was cancelled and never reached Post
         if (!CameraState.worldPass || event.getEntity() != Minecraft.getInstance().player) {
             return;
@@ -33,14 +35,16 @@ public final class ClientEvents {
             CameraState.restoreParts(); // your shadow shows the whole body, head included
         } else {
             CameraState.beginPlayerRender(event.getPoseStack());
+            StationBody.beginDraw(event.getPoseStack(), event.getEntity(), event.getPartialTick());
             CameraState.hideParts(event.getRenderer().getModel());
         }
-        CameraState.reportingThirdPerson = RCConfig.REPORT_THIRD_PERSON.get();
+        CameraState.reportingThirdPerson = RCConfig.REPORT_THIRD_PERSON.get() || CameraState.isBodyGun();
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onRenderLivingPost(RenderLivingEvent.Post<?, ?> event) {
         if (event.getEntity() == Minecraft.getInstance().player) {
+            StationBody.endDraw();
             CameraState.restoreParts();
         }
     }
@@ -72,6 +76,8 @@ public final class ClientEvents {
     @SubscribeEvent
     public static void onRenderLevelStage(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
+            // Entities are drawn without the view rotation on their PoseStack in this version.
+            StationBody.update(new Matrix4f(event.getProjectionMatrix()).mul(event.getModelViewMatrix()));
             CameraState.onLevelRenderEnd();
         }
     }

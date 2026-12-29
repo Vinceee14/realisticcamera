@@ -3,9 +3,12 @@ package com.realisticcamera.client.compat;
 import com.realisticcamera.RealisticCamera;
 import com.realisticcamera.config.RCConfig;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 
 import java.lang.reflect.Method;
+import java.util.Optional;
 
 /**
  * Timeless and Classics Zero (mod id {@code tacz}) integration, done purely by reflection against its
@@ -61,6 +64,79 @@ final class TaczCompat {
             available = false;
             RealisticCamera.LOGGER.warn("[RealisticCamera] TACZ is installed but its API could not be bound ({}). "
                     + "TACZ-specific behaviour is disabled.", t.toString());
+        }
+    }
+
+    // Telling guns apart is bound on its own, so a change in there never takes the features above down with it.
+    private static boolean idsLookedUp;
+    private static Method getIGunOrNull;     // static IGun IGun.getIGunOrNull(ItemStack)
+    private static Method getGunId;          // ResourceLocation IGun#getGunId(ItemStack)
+    private static Method setGunId;          // void IGun#setGunId(ItemStack, ResourceLocation)
+    private static Method getCommonGunIndex; // static Optional<CommonGunIndex> TimelessAPI.getCommonGunIndex(ResourceLocation)
+
+    private static boolean canTellGuns() {
+        if (!idsLookedUp) {
+            idsLookedUp = true;
+            try {
+                Class<?> gun = Class.forName("com.tacz.guns.api.item.IGun");
+                getGunId = gun.getMethod("getGunId", ItemStack.class);
+                setGunId = gun.getMethod("setGunId", ItemStack.class, ResourceLocation.class);
+                getCommonGunIndex = Class.forName("com.tacz.guns.api.TimelessAPI").getMethod("getCommonGunIndex", ResourceLocation.class);
+                getIGunOrNull = gun.getMethod("getIGunOrNull", ItemStack.class);
+            } catch (Throwable t) {
+                noGunIds(t);
+            }
+        }
+        return getIGunOrNull != null;
+    }
+
+    private static void noGunIds(Throwable t) {
+        getIGunOrNull = null;
+        RealisticCamera.LOGGER.warn("[RealisticCamera] TACZ guns could not be told apart, so entries for single guns on the "
+                + "Held list have no effect: {}", t.toString());
+    }
+
+    /** Which gun this is ({@code tacz:ak47}; all of them are the same item), or null if it is none. */
+    static ResourceLocation gunId(ItemStack stack) {
+        if (stack.isEmpty() || !canTellGuns()) {
+            return null;
+        }
+        try {
+            Object gun = getIGunOrNull.invoke(null, stack);
+            return gun == null ? null : (ResourceLocation) getGunId.invoke(gun, stack);
+        } catch (Throwable t) {
+            noGunIds(t);
+            return null;
+        }
+    }
+
+    static boolean isGun(ResourceLocation id) {
+        if (!canTellGuns()) {
+            return false;
+        }
+        try {
+            return ((Optional<?>) getCommonGunIndex.invoke(null, id)).isPresent();
+        } catch (Throwable t) {
+            noGunIds(t);
+            return false;
+        }
+    }
+
+    /** Turns a plain TACZ gun item into this gun, for its icon. */
+    static boolean makeGun(ItemStack stack, ResourceLocation id) {
+        if (stack.isEmpty() || !canTellGuns()) {
+            return false;
+        }
+        try {
+            Object gun = getIGunOrNull.invoke(null, stack);
+            if (gun == null) {
+                return false;
+            }
+            setGunId.invoke(gun, stack, id);
+            return true;
+        } catch (Throwable t) {
+            noGunIds(t);
+            return false;
         }
     }
 

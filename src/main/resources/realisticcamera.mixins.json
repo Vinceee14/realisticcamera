@@ -5,12 +5,18 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "CameraMixin",
+    "StationCameraMixin",
     "GameRendererMixin",
     "HumanoidArmorLayerMixin",
     "CustomHeadLayerMixin",
     "ItemInHandLayerMixin",
+    "ItemInHandRendererMixin",
+    "TaczAnimationTickMixin",
+    "TaczDrawMixin",
+    "TaczMuzzleMixin",
     "OptionsMixin",
     "EntityMixin",
+    "LivingEntityRendererMixin",
     "IrisHandRendererMixin",
     "EmfCompatCoreMixin"
   ],

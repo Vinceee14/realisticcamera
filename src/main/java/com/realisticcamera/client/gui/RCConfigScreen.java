@@ -26,8 +26,10 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.DoubleFunction;
 
 /**
@@ -39,7 +41,7 @@ import java.util.function.DoubleFunction;
  */
 public final class RCConfigScreen extends Screen {
     private enum Page {
-        BODY("body", 5, 24), CAMERA("camera", 5, 24), HELD("held", 7, 22), MODS("mods", 5, 24), GENERAL("general", 5, 24);
+        BODY("body", 5, 24), CAMERA("camera", 5, 24), HELD("held", 7, 22), MODS("mods", 7, 22), GENERAL("general", 5, 24);
 
         final String id;
         final int rows;
@@ -77,6 +79,7 @@ public final class RCConfigScreen extends Screen {
     private Component status = Component.empty();
     private long statusUntilMs;
     private List<String> shownEntries = List.of();
+    private final Map<String, ItemStack> icons = new HashMap<>();
 
     public RCConfigScreen(Screen parent) {
         super(Component.translatable("gui.realisticcamera.title"));
@@ -126,6 +129,8 @@ public final class RCConfigScreen extends Screen {
                 toggle(0, 2, INNER_W, "tacz_hold", RCConfig.TACZ_SUSPEND_HOLDING);
                 toggle(0, 3, INNER_W, "ef_battle", RCConfig.EPICFIGHT_SUSPEND_BATTLE);
                 toggle(0, 4, INNER_W, "report_third", RCConfig.REPORT_THIRD_PERSON);
+                toggle(0, 5, INNER_W, "station_body", RCConfig.BODY_AT_STATIONS);
+                toggle(0, 6, INNER_W, "station_first_person", RCConfig.FIRST_PERSON_AT_STATIONS);
             }
             case GENERAL -> {
                 toggle(0, 0, INNER_W, "enabled", RCConfig.ENABLED);
@@ -172,6 +177,7 @@ public final class RCConfigScreen extends Screen {
                     .withValues(HeldArmMode.values())
                     .withInitialValue(HeldItemRules.modeOf(shownEntries.get(r)))
                     .displayOnlyValue()
+                    .withTooltip(m -> tooltip("gui.realisticcamera.entry_arms.tooltip"))
                     .create(x0 + INNER_W - removeW - 2 - modeW, y, modeW, 20, Component.empty(), (btn, mode) -> {
                         List<String> copy = new ArrayList<>(RCConfig.VANILLA_HELD_ITEMS.get());
                         if (index < copy.size()) {
@@ -179,7 +185,6 @@ public final class RCConfigScreen extends Screen {
                             RCConfig.VANILLA_HELD_ITEMS.set(copy);
                         }
                     });
-            tip(entryArms, "gui.realisticcamera.entry_arms.tooltip");
             addRenderableWidget(entryArms);
 
             addRenderableWidget(Button.builder(Component.translatable("gui.realisticcamera.remove"), b -> {
@@ -209,10 +214,10 @@ public final class RCConfigScreen extends Screen {
                         Component.translatable("option.realisticcamera.held_arms." + m.langKey()))
                 .withValues(HeldArmMode.GLOBAL_CHOICES)
                 .withInitialValue(RCConfig.HELD_ARM_MODE.get())
+                .withTooltip(m -> tooltip("option.realisticcamera.held_arms.tooltip"))
                 .create(x0, CONTENT_Y + (LIST_ROWS + 1) * pitch, INNER_W, 20,
                         Component.translatable("option.realisticcamera.held_arms"),
                         (btn, mode) -> RCConfig.HELD_ARM_MODE.set(mode));
-        tip(armMode, "option.realisticcamera.held_arms.tooltip");
         addRenderableWidget(armMode);
 
         int y4 = CONTENT_Y + (LIST_ROWS + 2) * pitch;
@@ -252,8 +257,9 @@ public final class RCConfigScreen extends Screen {
         if (id == null) {
             return;
         }
-        if (Compat.isHoldingTaczGun(player) && hand == InteractionHand.MAIN_HAND) {
-            setStatus(Component.translatable("gui.realisticcamera.status.tacz_gun"), false);
+        ResourceLocation gun = Compat.taczGunId(stack);
+        if (gun != null) {
+            addEntry(HeldItemRules.withMode(gun.toString(), HeldArmMode.BOTH_ARMS)); // what it did so far, ready to be changed
             return;
         }
         addEntry(id.toString());
@@ -265,12 +271,17 @@ public final class RCConfigScreen extends Screen {
             setStatus(Component.translatable("gui.realisticcamera.status.invalid"), false);
             return;
         }
-        if (!HeldItemRules.isKnownPlainItem(entry)) {
+        if (!HeldItemRules.isKnownPlainItem(entry) && !isGun(HeldItemRules.specOf(entry))) {
             setStatus(Component.translatable("gui.realisticcamera.status.unknown", entry), false);
             return;
         }
         typedId = "";
         addEntry(entry);
+    }
+
+    private static boolean isGun(String spec) {
+        ResourceLocation id = ResourceLocation.tryParse(spec);
+        return id != null && Compat.isTaczGun(id);
     }
 
     private void addEntry(String entry) {
@@ -298,10 +309,11 @@ public final class RCConfigScreen extends Screen {
 
     private void toggle(int col, int row, int width, String id, ModConfigSpec.BooleanValue value) {
         int x = PANEL_LEFT + PAD + col * (COL_W + GAP);
-        int y = CONTENT_Y + row * ROW;
-        CycleButton<Boolean> button = CycleButton.onOffBuilder(value.get()).create(x, y, width, 20,
+        int y = CONTENT_Y + row * page.pitch;
+        CycleButton<Boolean> button = CycleButton.onOffBuilder(value.get())
+                .withTooltip(v -> tooltip("option.realisticcamera." + id + ".tooltip"))
+                .create(x, y, width, 20,
                 Component.translatable("option.realisticcamera." + id), (btn, v) -> value.set(v));
-        tip(button, "option.realisticcamera." + id + ".tooltip");
         addRenderableWidget(button);
     }
 
@@ -314,9 +326,12 @@ public final class RCConfigScreen extends Screen {
     }
 
     private static void tip(AbstractWidget widget, String key) {
-        if (I18n.exists(key)) {
-            widget.setTooltip(Tooltip.create(Component.translatable(key)));
-        }
+        widget.setTooltip(tooltip(key));
+    }
+
+    /** Buttons that cycle through values drop a tooltip that was set from outside when clicked; they ask for it here. */
+    private static Tooltip tooltip(String key) {
+        return I18n.exists(key) ? Tooltip.create(Component.translatable(key)) : null;
     }
 
     private static String fmt(double v, int digits) {
@@ -332,7 +347,7 @@ public final class RCConfigScreen extends Screen {
             case HELD -> List.of(RCConfig.VANILLA_HELD_ITEMS, RCConfig.HELD_ARM_MODE);
             case MODS -> List.of(RCConfig.TACZ_FIRST_PERSON_GUN, RCConfig.TACZ_SUSPEND_AIMING,
                     RCConfig.TACZ_SUSPEND_HOLDING, RCConfig.EPICFIGHT_SUSPEND_BATTLE,
-                    RCConfig.REPORT_THIRD_PERSON);
+                    RCConfig.REPORT_THIRD_PERSON, RCConfig.BODY_AT_STATIONS, RCConfig.FIRST_PERSON_AT_STATIONS);
             case GENERAL -> List.of(RCConfig.AIM_FROM_CAMERA, RCConfig.ENABLED, RCConfig.DISABLE_VIEW_BOB, RCConfig.COLLISION, RCConfig.LOG_PROBLEMS);
         };
     }
@@ -365,7 +380,7 @@ public final class RCConfigScreen extends Screen {
         switch (page) {
             case MODS -> g.drawString(font, Component.translatable("gui.realisticcamera.detected",
                             detected("TACZ", Compat.isLoaded("tacz")), detected("Epic Fight", Compat.isLoaded("epicfight"))),
-                    x0, CONTENT_Y + 5 * ROW, 0xA0A0A0, false);
+                    x0, CONTENT_Y + page.rows * page.pitch, 0xA0A0A0, false);
             case CAMERA -> g.drawString(font, Component.translatable("gui.realisticcamera.camera_hint"),
                     x0, CONTENT_Y + 5 * ROW, 0xA0A0A0, false);
             case HELD -> renderHeld(g, x0);
@@ -380,7 +395,7 @@ public final class RCConfigScreen extends Screen {
             int y = CONTENT_Y + r * page.pitch;
             int textW = INNER_W - 50 - 2 - 96 - 4; // left of the arms + remove buttons
             g.fill(x0, y, x0 + textW, y + 20, 0x60000000);
-            ItemStack icon = iconFor(spec);
+            ItemStack icon = icons.computeIfAbsent(spec, RCConfigScreen::iconFor);
             if (!icon.isEmpty()) {
                 g.renderItem(icon, x0 + 2, y + 2);
             }
@@ -414,7 +429,13 @@ public final class RCConfigScreen extends Screen {
         }
         // The item registry is a "defaulted" one: an unknown id gives air, which makes an empty stack.
         Item item = BuiltInRegistries.ITEM.get(id);
-        return item == null ? ItemStack.EMPTY : new ItemStack(item);
+        ItemStack icon = item == null ? ItemStack.EMPTY : new ItemStack(item);
+        if (icon.isEmpty() && Compat.isTaczGun(id)) {
+            Item gun = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("tacz", "modern_kinetic_gun"));
+            ItemStack stack = gun == null ? ItemStack.EMPTY : new ItemStack(gun);
+            return Compat.makeTaczGun(stack, id) ? stack : ItemStack.EMPTY;
+        }
+        return icon;
     }
 
     private static Component detected(String name, boolean loaded) {

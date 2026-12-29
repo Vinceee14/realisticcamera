@@ -22,6 +22,7 @@ import java.util.Map;
  *   <li>{@code minecraft:bow} - one item,</li>
  *   <li>{@code somemod:*} - every item of a mod,</li>
  *   <li>{@code #minecraft:swords} - an item tag,</li>
+ *   <li>{@code tacz:ak47} - one TACZ gun, by its gun id ({@code tacz:*} is every gun of a gun pack),</li>
  * </ul>
  * <p>and {@code <arms>} is a {@link HeldArmMode} key ({@code holding_arm}, {@code left_arm}, {@code right_arm},
  * {@code both_arms}, {@code none}). Without {@code |<arms>} the global {@code heldItemArms} setting applies.
@@ -157,6 +158,25 @@ public final class HeldItemRules {
                 TAGS.add(new TagRule(p.tag(), p.mode()));
             }
         }
+    }
+
+    /**
+     * The same for a TACZ gun. An entry for the gun wins over one for its item, and one for its gun pack over one for its mod.
+     *
+     * @param gunId which gun it is, or null if that is not known
+     */
+    public static HeldArmMode matchGun(ItemStack stack, ResourceLocation gunId) {
+        if (gunId != null) {
+            refresh();
+            HeldArmMode mode = IDS.get(gunId);
+            if (mode == null && !IDS.containsKey(BuiltInRegistries.ITEM.getKey(stack.getItem()))) {
+                mode = NAMESPACES.get(gunId.getNamespace());
+            }
+            if (mode != null) {
+                return mode;
+            }
+        }
+        return match(stack);
     }
 
     /**
