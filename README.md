@@ -4,11 +4,11 @@
 
 # Realistic Camera
 
-A client-side NeoForge mod for Minecraft 1.21.1. It attaches the first-person camera to the front of your player model's
+A client-side Forge mod for Minecraft 1.20.1. It attaches the first-person camera to the front of your player model's
 head and shows your whole body, so first person matches what everyone else sees in third person. Look down and you
 see your own chest, arms and legs. When you crouch, crawl, swim or play an emote, the camera follows your head.
 
-There is also a version for Forge 1.20.1, on the [`main` branch](https://github.com/Vinceee14/realisticcamera/tree/main).
+There is also a version for NeoForge 1.21.1, on the [`1.21.1` branch](https://github.com/Vinceee14/realisticcamera/tree/1.21.1).
 
 ## Features
 
@@ -20,12 +20,11 @@ There is also a version for Forge 1.20.1, on the [`main` branch](https://github.
 * **Hands-On stations** can show your body, or keep you in first person while you work.
 * **The crosshair stays correct.** You select what it covers, even if you moved the camera.
 * **Works with shaders**, including your full shadow.
-* Blocks and ragdolls from Sable can be used from the realistic camera too.
 
 ## Installation
 
-1. Install NeoForge 21.1.x for Minecraft 1.21.1.
-2. Put `realisticcamera-1.2-neoforge-1.21.1.jar` in your `mods` folder.
+1. Install Forge 47 or newer for Minecraft 1.20.1.
+2. Put `realisticcamera-1.2-forge-1.20.1.jar` in your `mods` folder.
 
 The mod is client-side only. You don't need it on the server, and other players don't need it either.
 
@@ -117,13 +116,12 @@ If more than one entry fits an item, the exact item wins over the whole mod, and
 | --- | --- | --- |
 | TACZ | **Tested** | Guns use TACZ's own first-person model and animations. The rest of your body stays visible. |
 | TaCZ First to Third | **Tested** | With *TACZ: first-person gun model* on, you see TACZ's first-person gun. With it off, your body holds the gun and plays this mod's animations. |
-| Iris (shaders) | **Tested** | Guns and Held items show, and your shadow has your whole body. |
+| Oculus (shaders) | **Tested** | Guns and Held items show, and your shadow has your whole body. |
 | Touch'n Motion | **Tested** | Its animations show on your body in first person. |
 | Cinematic Interactions, Cinematic Belongings | **Tested** | Your body is hidden while one of their scenes or the bag is open, so only their own hands show. |
 | Hands-On Delight and the other Hands-On mods | **Tested** | Your body is hidden while you work at a station. Turn on *Show body at Hands-On stations* to see it, or *First person at Hands-On stations* to stay in first person. |
-| Punchy! Moves | **Tested** | Its animations show in first person. |
-| Sable | **Tested** | Made to work both standing on a ship and riding one. |
-| Epic Fight | **Tested** | In battle mode, TACZ first-person guns and the Held list are turned off. The camera follows rolls and lunges, but not small head movements. |
+| Punchy! Moves | Not tested on 1.20.1 | It works on the NeoForge 1.21.1 version. |
+| Epic Fight | **Tested** | In battle mode, TACZ first-person guns and the Held list are turned off. |
 | PlayerAnimator | **Tested** | The camera follows its animations. |
 | Player Animation Library, Not Enough Animations, Mo' Bends | Not tested | The camera follows their animations. |
 | Entity Model Features, Entity Texture Features | **Tested** | The camera follows custom player models. |
@@ -137,7 +135,6 @@ If more than one entry fits an item, the exact item wins over the whole mod, and
 * If a TACZ sight or scope looks misaligned, turn on *TACZ: vanilla view while aiming*.
 * If another mod replaces the player renderer completely, the camera falls back to normal first person.
 * If another animation mod works in third person but not with this mod, try *Report third person to other mods*.
-* While you ride a rotated Sable ship, aiming starts from the normal eye position.
 
 ## License
 
